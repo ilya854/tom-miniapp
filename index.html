@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Мир Тома — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0f151b;
+      --card: #18222c;
+      --card-2: #1f2c38;
+      --border: #2b3b4b;
+      --text: #f3f7fa;
+      --muted: #8fa1b3;
+      --accent: #22c55e;
+      --blue: #2589f5;
+      --orange: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      background: rgba(15, 21, 27, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 800; font-size: 16px; letter-spacing: 0.3px; }
+    .balances { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+    .bal-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700;
+      cursor: pointer;
+    }
+    .page { display: none; padding: 14px; animation: fadeIn 0.18s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0.4; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+    h1 { margin: 0 0 12px; font-size: 24px; font-weight: 900; text-transform: uppercase; }
+    h2 { margin: 16px 0 8px; font-size: 13px; font-weight: 800; text-transform: uppercase; color: var(--muted); }
+    .banner {
+      position: relative; border-radius: 18px; overflow: hidden;
+      background: linear-gradient(135deg, #1d4ed8, #0ea5e9 55%, #16a34a);
+      padding: 18px; border: 1px solid rgba(255,255,255,0.14);
+    }
+    .banner-tag {
+      position: absolute; top: 10px; right: 10px;
+      background: rgba(0,0,0,0.55); padding: 4px 8px; border-radius: 10px;
+      font-size: 11px; font-weight: 700;
+    }
+    .banner-title { font-size: 22px; font-weight: 900; line-height: 1.1; }
+    .banner-sub { font-size: 13px; margin-top: 6px; opacity: 0.95; }
+    .info-blue {
+      margin-top: 12px; background: #1677e6; border-radius: 16px;
+      padding: 14px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .btn {
+      border: none; border-radius: 12px; padding: 10px 14px;
+      font-weight: 800; font-size: 13px; cursor: pointer; color: #fff;
+    }
+    .btn-green { background: var(--accent); }
+    .btn-orange { background: var(--orange); }
+    .btn-blue { background: var(--blue); }
+    .btn-dark { background: var(--card-2); border: 1px solid var(--border); }
+    .btn-white { background: #fff; color: #0f151b; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px; margin-bottom: 10px;
+    }
+    .hub-big {
+      border-radius: 18px; padding: 20px 16px; margin-bottom: 10px;
+      font-size: 22px; font-weight: 900; text-align: center;
+      background: linear-gradient(135deg, #1e3a8a, #0f766e);
+      border: 1px solid var(--border); cursor: pointer;
+    }
+    .hub-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .hub-small {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 8px; text-align: center;
+      font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab {
+      flex: 1; text-align: center; padding: 9px; border-radius: 12px;
+      background: var(--card); border: 1px solid var(--border);
+      font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .tab.active { background: rgba(37, 137, 245, 0.2); border-color: var(--blue); color: #fff; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .btn-group { display: flex; gap: 6px; flex-shrink: 0; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .progress-wrap { height: 7px; background: var(--card-2); border-radius: 99px; overflow: hidden; margin: 8px 0 4px; }
+    .progress-bar { height: 100%; background: var(--accent); transition: width 0.25s; }
+    .podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: end; margin: 12px 0; }
+    .pod-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 10px 6px; text-align: center;
+    }
+    .pod-1 { padding-top: 18px; border-color: #eab308; }
+    .streak-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 10px; }
+    .day-pill {
+      text-align: center; padding: 6px 0; border-radius: 9px;
+      background: var(--card-2); font-size: 11px; font-weight: 700;
+    }
+    .day-pill.done { background: var(--orange); color: #fff; }
+    .qty-box { display: flex; align-items: center; gap: 12px; }
+    .qty-val { font-size: 18px; font-weight: 800; min-width: 28px; text-align: center; }
+    .ref-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+    .ref-cell { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 4px; text-align: center; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(6, 1fr);
+      background: #121921; border-top: 1px solid var(--border);
+      padding: 6px 4px 10px;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 10px; font-weight: 700; color: var(--muted); cursor: pointer;
+    }
+    .nav-item.active { color: #60a5fa; }
+    .nav-icon { font-size: 17px; }
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(0,0,0,0.7); align-items: flex-end;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%; background: var(--card); border-top-left-radius: 22px;
+      border-top-right-radius: 22px; padding: 18px; border-top: 1px solid var(--border);
+    }
+    .pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .pay-card {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; text-align: center; cursor: pointer;
+    }
+    input.promo-input {
+      width: 100%; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--card-2);
+      color: var(--text); font-size: 14px; margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">🐱 МИР ТОМА</div>
+    <div class="balances">
+      <div class="bal-pill" onclick="openTopup()">🍪 <span id="bal-cookies">50</span></div>
+      <div class="bal-pill" onclick="openTopup()">💠 <span id="bal-crystals">0</span> +</div>
+    </div>
+  </div>
+
+  <!-- ГЛАВНАЯ -->
+  <section id="page-home" class="page active">
+    <h1>ПОДАРКИ ЖДУТ!</h1>
+    <div class="banner">
+      <div class="banner-tag">До конца сезона: 27д 23ч</div>
+      <div class="banner-title">МИР ТОМА И ДРУЗЕЙ</div>
+      <div class="banner-sub">Том, Анжела, Бен, Хэнк и Джинджер — крути, играй и собирай!</div>
+    </div>
+
+    <div class="info-blue">
+      <div>
+        <div class="muted" style="color:#dbeafe;">Доступно за задания</div>
+        <div style="font-size:22px; font-weight:900;">🍪 2 835</div>
+      </div>
+      <button class="btn btn-white" onclick="switchPage('tasks')">Заработать</button>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <div class="row-between">
+        <div>
+          <div style="font-size:18px; font-weight:900;">БЕСПЛАТНАЯ РУЛЕТКА</div>
+          <div class="muted">Раз в 24 ч • 🍪 Печенье и призы без затрат</div>
+        </div>
+        <div style="font-size:28px;">🎡</div>
+      </div>
+      <div style="margin-top:12px;" class="row-between">
+        <button class="btn btn-green" id="spin-btn" onclick="spinRoulette()">Крутить →</button>
+        <span class="muted" id="spin-status">Готово к запуску</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ХАБ -->
+  <section id="page-hub" class="page">
+    <h1>ХАБ</h1>
+    <div class="hub-big" onclick="playAction('Апгрейды от Бена', -20, 45)">⚡ АПГРЕЙДЫ (БЕН)</div>
+    <div class="hub-grid-3">
+      <div class="hub-small" onclick="playAction('ПВП с Томом', -15, 35)">⚔️ ПВП</div>
+      <div class="hub-small" onclick="playAction('Игры с Хэнком', -10, 25)">🎲 ИГРЫ</div>
+      <div class="hub-small" onclick="spinRoulette()">🎁 РУЛЕТКА</div>
+    </div>
+    <div class="hub-big" onclick="playAction('Коробка Джинджера', -30, 70)">📦 КОРОБКИ</div>
+  </section>
+
+  <!-- РОЗЫГРЫШИ -->
+  <section id="page-raffles" class="page">
+    <h1>РОЗЫГРЫШИ</h1>
+    <div class="tabs">
+      <div class="tab active" id="rtab-active" onclick="setRaffleTab('active')">Активные</div>
+      <div class="tab" id="rtab-done" onclick="setRaffleTab('done')">Завершённые</div>
+    </div>
+
+    <div id="raffle-active-box" class="card">
+      <div class="row-between">
+        <b>🎁 3 NFT + 10 ПРИЗОВ ТОМА</b>
+        <span class="muted">Осталось: 1д 23ч</span>
+      </div>
+      <p class="muted">Билетов в пуле: <b id="pool-tickets">1 586</b> • Ваших билетов: <b id="my-tickets">0</b></p>
+      <div class="row-between" style="margin-top:10px;">
+        <div class="qty-box">
+          <button class="btn btn-dark" onclick="changeTicketQty(-1)">-</button>
+          <span class="qty-val" id="ticket-qty">1</span>
+          <button class="btn btn-dark" onclick="changeTicketQty(1)">+</button>
+        </div>
+        <div class="muted">Цена: <b id="ticket-total">150</b> 🍪 (макс. 20)</div>
+      </div>
+      <div class="row-between" style="margin-top:12px;">
+        <button class="btn btn-green" style="flex:1;" onclick="buyTickets()">Добавить билеты</button>
+        <button class="btn btn-orange" onclick="switchPage('tasks')">Заработать</button>
+      </div>
+    </div>
+
+    <div id="raffle-done-box" class="card" style="display:none;">
+      <b>Завершённый розыгрыш #14</b>
+      <p class="muted">Победители определены. Новые розыгрыши запускаются каждую неделю.</p>
+    </div>
+  </section>
+
+  <!-- ЛИДЕРБОРД -->
+  <section id="page-leaders" class="page">
+    <h1>ЛИДЕРБОРД</h1>
+    <div class="tabs">
+      <div class="tab active" onclick="selectPeriod(this, 'Неделя')">Неделя</div>
+      <div class="tab" onclick="selectPeriod(this, 'Месяц')">Месяц</div>
+      <div class="tab" onclick="selectPeriod(this, 'Всё время')">Всё время</div>
+    </div>
+    <div class="muted" id="lb-period-label">Период: Неделя • До сброса: 3д 23ч</div>
+
+    <div class="podium">
+      <div class="pod-box">
+        <div>🥈</div>
+        <div style="font-weight:800; font-size:13px;">Анжела</div>
+        <div class="muted">98.0k 🍪</div>
+      </div>
+      <div class="pod-box pod-1">
+        <div>🥇</div>
+        <div style="font-weight:800; font-size:14px;">Том</div>
+        <div class="muted">204.5k 🍪</div>
+      </div>
+      <div class="pod-box">
+        <div>🥉</div>
+        <div style="font-weight:800; font-size:13px;">Бен</div>
+        <div class="muted">72.9k 🍪</div>
+      </div>
+    </div>
+
+    <div class="card row-between">
+      <div>
+        <div class="muted">Твой результат</div>
+        <div style="font-weight:800;">🍪 <span id="lb-my-cookies">50</span></div>
+      </div>
+      <button class="btn btn-green" onclick="switchPage('hub')">Играть</button>
+    </div>
+  </section>
+
+  <!-- ЗАДАНИЯ -->
+  <section id="page-tasks" class="page">
+    <h1>ЗАДАНИЯ</h1>
+    <h2>Обучение</h2>
+    <div class="card">
+      <div class="row-between">
+        <div>
+          <b>Заверши обучение с Анжелой</b>
+          <div class="muted">Прогресс: <span id="quest-prog">4</span>/6 • Осталось: <span id="quest-left">2</span></div>
+        </div>
+        <button class="btn btn-green" onclick="completeQuestStep()">+50 🍪</button>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="quest-bar" style="width:66%;"></div></div>
+    </div>
+
+    <h2>Лимитированные</h2>
+    <div class="card row-between">
+      <div>
+        <b>Подпишись на канал новостей</b>
+        <div class="muted">+90 🍪 • Завершите действие и проверьте</div>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-dark" onclick="openExternal('https://t.me/telegram')">Открыть</button>
+        <button class="btn btn-green" onclick="claimTask('sub', 90, this)">Проверить</button>
+      </div>
+    </div>
+
+    <h2>Ежедневные</h2>
+    <div class="card row-between">
+      <div>
+        <b>Ежедневный бонус Хэнка</b>
+        <div class="muted">+30 🍪 • Забери бонус за вход</div>
+      </div>
+      <button class="btn btn-orange" onclick="claimTask('daily', 30, this)">Забрать</button>
+    </div>
+    <div class="card row-between">
+      <div>
+        <b>Поставь аватарку Тома</b>
+        <div class="muted">+30 🍪 • Награда за активность дня</div>
+      </div>
+      <button class="btn btn-green" onclick="claimTask('ava', 30, this)">Проверить</button>
+    </div>
+  </section>
+
+  <!-- ПРОФИЛЬ -->
+  <section id="page-profile" class="page">
+    <h1>ПРОФИЛЬ</h1>
+    <div class="card">
+      <div style="font-size:18px; font-weight:900;" id="prof-name">Игрок</div>
+      <div class="muted">ID: <span id="prof-id">10001</span></div>
+    </div>
+
+    <div class="card" style="background:linear-gradient(90deg, #ea580c, #f59e0b); border:none;">
+      <div style="font-size:18px; font-weight:900;">🔥 ОГОНЁК — <span id="streak-val">1</span> день подряд</div>
+      <div class="streak-days">
+        <div class="day-pill done">Пн</div>
+        <div class="day-pill">Вт</div>
+        <div class="day-pill">Ср</div>
+        <div class="day-pill">Чт</div>
+        <div class="day-pill">Пт</div>
+        <div class="day-pill">Сб</div>
+        <div class="day-pill">Вс</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <b>КОЛЛЕКЦИЯ И ИНВЕНТАРЬ</b>
+      <p class="muted">Выигранные призы и подарки персонажей появляются здесь.</p>
+      <button class="btn btn-blue" style="width:100%;" onclick="openTopup()">💠 Пополнить кристаллы</button>
+    </div>
+
+    <div class="card">
+      <b>ПРИГЛАШАЙ ДРУЗЕЙ (+200 🍪 ЗА ДРУГА)</b>
+      <div class="ref-grid">
+        <div class="ref-cell"><div style="font-weight:800;" id="ref-count">0</div><div class="muted">Друзей</div></div>
+        <div class="ref-cell"><div style="font-weight:800;" id="ref-ok">0</div><div class="muted">Засчитано</div></div>
+        <div class="ref-cell"><div style="font-weight:800;">0</div><div class="muted">Premium</div></div>
+        <div class="ref-cell"><div style="font-weight:800;" id="ref-earned">0</div><div class="muted">Награда</div></div>
+      </div>
+      <button class="btn btn-green" style="width:100%;" onclick="inviteFriend()">Пригласить друга</button>
+    </div>
+
+    <div class="card">
+      <b>ПРОМОКОД</b>
+      <input class="promo-input" id="promo-input" placeholder="Введите код (например: TOM2026)" />
+      <button class="btn btn-dark" style="width:100%; margin-top:8px;" onclick="applyPromo()">Активировать</button>
+    </div>
+  </section>
+
+  <!-- ШТОРКА ПОПОЛНЕНИЯ КРИСТАЛЛОВ -->
+  <div class="modal-backdrop" id="topup-modal" onclick="closeTopup(event)">
+    <div class="modal-sheet">
+      <div class="row-between">
+        <b style="font-size:18px;">Пополнение кристаллов 💠</b>
+        <button class="btn btn-dark" onclick="closeTopup()">✕</button>
+      </div>
+      <p class="muted">Текущий баланс: <b><span id="modal-crystals">0</span> 💠</b></p>
+      <div class="pay-grid">
+        <div class="pay-card" onclick="buyCrystals('Stars')">
+          <div style="font-size:26px;">⭐</div>
+          <div style="font-weight:800; margin-top:4px;">Звёздами</div>
+          <div class="muted">Telegram Stars • +50 💠</div>
+        </div>
+        <div class="pay-card" onclick="buyCrystals('TON / GRAM')">
+          <div style="font-size:26px;">💎</div>
+          <div style="font-weight:800; margin-top:4px;">Грамами (GRAM)</div>
+          <div class="muted">через TON • +100 💠</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- НИЖНЯЯ НАВИГАЦИЯ -->
+  <nav class="bottom-nav">
+    <div class="nav-item active" data-page="home" onclick="switchPage('home')"><span class="nav-icon">🏠</span><span>Главная</span></div>
+    <div class="nav-item" data-page="hub" onclick="switchPage('hub')"><span class="nav-icon">🎮</span><span>Хаб</span></div>
+    <div class="nav-item" data-page="raffles" onclick="switchPage('raffles')"><span class="nav-icon">🎁</span><span>Розыгрыши</span></div>
+    <div class="nav-item" data-page="leaders" onclick="switchPage('leaders')"><span class="nav-icon">👑</span><span>Лидеры</span></div>
+    <div class="nav-item" data-page="tasks" onclick="switchPage('tasks')"><span class="nav-icon">📋</span><span>Задания</span></div>
+    <div class="nav-item" data-page="profile" onclick="switchPage('profile')"><span class="nav-icon">👤</span><span>Профиль</span></div>
+  </nav>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    const state = {
+      cookies: 50,
+      crystals: 0,
+      ticketQty: 1,
+      ticketPrice: 150,
+      myTickets: 0,
+      poolTickets: 1586,
+      questProg: 4,
+      lastSpin: 0,
+      refs: 0
+    };
+
+    const tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
+    if (tgUser) {
+      document.getElementById("prof-name").textContent = tgUser.first_name || "Игрок";
+      document.getElementById("prof-id").textContent = tgUser.id;
+    }
+
+    function render() {
+      document.getElementById("bal-cookies").textContent = state.cookies;
+      document.getElementById("bal-crystals").textContent = state.crystals;
+      document.getElementById("modal-crystals").textContent = state.crystals;
+      document.getElementById("lb-my-cookies").textContent = state.cookies;
+      document.getElementById("ticket-qty").textContent = state.ticketQty;
+      document.getElementById("ticket-total").textContent = state.ticketQty * state.ticketPrice;
+      document.getElementById("my-tickets").textContent = state.myTickets;
+      document.getElementById("pool-tickets").textContent = state.poolTickets.toLocaleString("ru-RU");
+      document.getElementById("quest-prog").textContent = state.questProg;
+      document.getElementById("quest-left").textContent = Math.max(0, 6 - state.questProg);
+      document.getElementById("quest-bar").style.width = Math.min(100, Math.round((state.questProg / 6) * 100)) + "%";
+      document.getElementById("ref-count").textContent = state.refs;
+      document.getElementById("ref-ok").textContent = state.refs;
+      document.getElementById("ref-earned").textContent = state.refs * 200;
+    }
+
+    function notify(msg) {
+      if (tg && tg.showPopup) tg.showPopup({ title: "Мир Тома", message: msg, buttons: [{ type: "ok" }] });
+      else alert(msg);
+    }
+
+    function openExternal(url) {
+      if (tg && tg.openLink) tg.openLink(url);
+      else window.open(url, "_blank");
+    }
+
+    function switchPage(pageId) {
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      document.getElementById("page-" + pageId).classList.add("active");
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.page === pageId));
+    }
+
+    function spinRoulette() {
+      const now = Math.floor(Date.now() / 1000);
+      if (now - state.lastSpin < 86400 && state.lastSpin !== 0) {
+        const leftH = Math.ceil((86400 - (now - state.lastSpin)) / 3600);
+        notify(`Следующая бесплатная крутка через ~${leftH} ч.`);
+        return;
+      }
+      const prizes = [25, 50, 100, 150];
+      const win = prizes[Math.floor(Math.random() * prizes.length)];
+      state.lastSpin = now;
+      state.cookies += win;
+      document.getElementById("spin-status").textContent = `Выпало +${win} 🍪!`;
+      render();
+      notify(`🎉 Том крутанул рулетку! Вы выиграли +${win} 🍪 Печенья.`);
+    }
+
+    function playAction(title, cost, reward) {
+      if (state.cookies + cost < 0) {
+        notify("Недостаточно 🍪 Печенья для запуска режима!");
+        return;
+      }
+      state.cookies += cost;
+      const won = Math.random() > 0.45;
+      if (won) {
+        state.cookies += reward;
+        render();
+        notify(`${title}: победа! Начислено +${reward} 🍪.`);
+      } else {
+        render();
+        notify(`${title}: в этот раз без приза. Попробуйте ещё раз!`);
+      }
+    }
+
+    function setRaffleTab(tab) {
+      document.getElementById("rtab-active").classList.toggle("active", tab === "active");
+      document.getElementById("rtab-done").classList.toggle("active", tab === "done");
+      document.getElementById("raffle-active-box").style.display = tab === "active" ? "block" : "none";
+      document.getElementById("raffle-done-box").style.display = tab === "done" ? "block" : "none";
+    }
+
+    function changeTicketQty(delta) {
+      state.ticketQty = Math.max(1, Math.min(20, state.ticketQty + delta));
+      render();
+    }
+
+    function buyTickets() {
+      const total = state.ticketQty * state.ticketPrice;
+      if (state.myTickets + state.ticketQty > 20) {
+        notify("Максимум 20 билетов на один розыгрыш.");
+        return;
+      }
+      if (state.cookies < total) {
+        notify(`Нужно ${total} 🍪 Печенья.`);
+        return;
+      }
+      state.cookies -= total;
+      state.myTickets += state.ticketQty;
+      state.poolTickets += state.ticketQty;
+      render();
+      notify(`Добавлено билетов: ${state.ticketQty}. Удачи в розыгрыше!`);
+    }
+
+    function selectPeriod(el, label) {
+      el.parentElement.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      el.classList.add("active");
+      document.getElementById("lb-period-label").textContent = `Период: ${label} • До сброса: 3д 23ч`;
+    }
+
+    function completeQuestStep() {
+      if (state.questProg < 6) {
+        state.questProg += 1;
+        state.cookies += 50;
+        render();
+        notify("Шаг обучения выполнен! +50 🍪 Печенья.");
+      } else {
+        notify("Обучение уже полностью завершено!");
+      }
+    }
+
+    function claimTask(id, reward, btn) {
+      state.cookies += reward;
+      btn.disabled = true;
+      btn.textContent = "Готово";
+      render();
+      notify(`Получено +${reward} 🍪 Печенья!`);
+    }
+
+    function inviteFriend() {
+      state.refs += 1;
+      state.cookies += 200;
+      render();
+      notify("Ссылка приглашения скопирована! Начислен бонус +200 🍪.");
+    }
+
+    function openTopup() { document.getElementById("topup-modal").classList.add("open"); }
+    function closeTopup(e) {
+      if (!e || e.target.id === "topup-modal") document.getElementById("topup-modal").classList.remove("open");
+    }
+
+    function buyCrystals(method) {
+      const add = method === "Stars" ? 50 : 100;
+      state.crystals += add;
+      render();
+      closeTopup();
+      notify(`Пополнение (${method}): начислено +${add} 💠 Кристаллов.`);
+    }
+
+    function applyPromo() {
+      const val = document.getElementById("promo-input").value.trim().toUpperCase();
+      if (val === "TOM2026" || val === "COOKIE") {
+        state.cookies += 100;
+        document.getElementById("promo-input").value = "";
+        render();
+        notify("Промокод активирован! +100 🍪 Печенья.");
+      } else {
+        notify("Промокод не найден. Попробуйте TOM2026.");
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
